@@ -1,4 +1,4 @@
-package fr.vantagewl.sync;
+package fr.vantagewl.sync.jeu;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;

@@ -3,7 +3,7 @@ plugins {
     id 'net.minecraftforge.gradle' version '[7.0.17,8)'
 }
 
-version = '1.0.1'
+version = '1.1.0'
 group = 'fr.vantagewl.sync'
 base { archivesName = 'vantagesync' }
 
@@ -32,16 +32,30 @@ dependencies {
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 
 jar {
+    // le mod lui-même (noyau) : rangé dans le .jar publié, que le service de démarrage pose dans mods/
+    archiveBaseName = 'noyau'
     manifest { attributes('Implementation-Title': 'Vantage Sync', 'Implementation-Version': project.version) }
 }
+
+// Service de démarrage (src/precoce) : synchro avant la lecture des mods par Forge
+sourceSets {
+    precoce { compileClasspath += main.compileClasspath }
+}
+tasks.register('vantagesyncJar', Jar) {
+    archiveBaseName = 'vantagesync'
+    from sourceSets.precoce.output
+    from(tasks.jar) { into 'vantagesync'; rename { 'noyau.jar' } }
+    manifest { attributes('Implementation-Title': 'Vantage Sync', 'Implementation-Version': project.version) }
+}
+tasks.named('assemble') { dependsOn 'vantagesyncJar' }
 
 // Banc de la synchro : serveur HTTP local, sans lancer Minecraft (./gradlew banc)
 sourceSets.test.java.srcDirs = []
 sourceSets {
     banc {
         java.srcDir 'src/test/java'
-        compileClasspath += main.output + main.compileClasspath
-        runtimeClasspath += main.output + main.runtimeClasspath
+        compileClasspath += precoce.output + main.compileClasspath
+        runtimeClasspath += precoce.output + main.runtimeClasspath
     }
 }
 tasks.register('banc', JavaExec) {

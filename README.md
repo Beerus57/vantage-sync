@@ -23,10 +23,10 @@ Vantage Sync runs inside the game: no launcher, no extra program, nothing to upd
 ```
  Server owner                     Player's game                          Server
  ────────────                     ─────────────                          ──────
- publishes vantage-sync.json ──▶  at launch: reads the manifest
-                                  downloads missing/changed files
-                                  (SHA-1 checked), removes old ones
-                                  asks for one restart if mods changed
+ publishes vantage-sync.json ──▶  at launch, before Forge loads mods:
+                                  reads the manifest, downloads
+                                  missing/changed files (SHA-1
+                                  checked), removes old ones
                                                           joins ──────▶  checks the player is in sync,
                                                                          otherwise explains what to do
                                                                          in the player's language
@@ -34,6 +34,7 @@ Vantage Sync runs inside the game: no launcher, no extra program, nothing to upd
 
 ## Features
 
+- **Before mod loading** — sync runs as a startup service, so new mods load in the same launch and a broken pack fixed on the server repairs itself. No restart.
 - **Install, update, remove** — only files it installed itself. Player's own mods are left alone.
 - **Configs** — a config the player edited is kept, unless the server changes it.
 - **Duplicates** — a player jar carrying the same mod id is moved to `mods-vantagesync-doublons/`, never deleted.
@@ -51,14 +52,14 @@ Vantage Sync runs inside the game: no launcher, no extra program, nothing to upd
 | Forge | 66.1+ |
 | Java | 25 |
 
-The same jar runs on the client and the server.
+The same jar runs on the client and the server. It is a startup service, not a mod: at launch it places the mod in `mods/VantageSync-noyau.jar`.
 
 ## Setup (server owners)
 
 1. Host a manifest over HTTPS (format below).
 2. Add `vantagesync/serveur.json` to the jar:
    ```sh
-   jar uf vantagesync-1.0.0.jar vantagesync/serveur.json
+   jar uf vantagesync-1.1.0.jar vantagesync/serveur.json
    ```
 3. Put the jar in the server's `mods/` folder and give it to players.
 
@@ -116,7 +117,7 @@ Report vulnerabilities privately: see [SECURITY.md](SECURITY.md).
 ## Build
 
 ```sh
-./gradlew build     # jar in build/libs/, also runs the sync test bench
+./gradlew build     # build/libs/vantagesync-<version>.jar, also runs the sync test bench
 ```
 
 ## License

@@ -1,4 +1,4 @@
-package fr.vantagewl.sync;
+package fr.vantagewl.sync.jeu;
 
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;

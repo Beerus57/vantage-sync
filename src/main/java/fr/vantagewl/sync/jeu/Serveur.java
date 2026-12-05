@@ -1,4 +1,4 @@
-package fr.vantagewl.sync;
+package fr.vantagewl.sync.jeu;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;

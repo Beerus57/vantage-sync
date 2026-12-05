@@ -2,6 +2,15 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [SemVer](https://semver.org/).
 
+## [1.1.0] - 2026-12-05
+
+### Changed
+- Sync now runs before Forge loads mods (a ModLauncher startup service). New or fixed mods load in the same launch: no restart prompt, and a pack whose broken mod or missing dependency was fixed on the server repairs itself at the next launch.
+- The published jar holds the startup service; it places the mod itself in `mods/VantageSync-noyau.jar`.
+
+### Fixed
+- Older Vantage Sync jars left in `mods/` are moved to `mods-vantagesync-doublons/` instead of loading twice.
+
 ## [1.0.1] - 2026-12-05
 
 ### Changed
@@ -22,5 +31,6 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
 - Join gate with a localized message (en, fr, ru, be, uk, pl, de, es, pt).
 - Restart prompt when mods changed.
 
+[1.1.0]: https://github.com/Beerus57/vantage-sync/releases/tag/v1.1.0
 [1.0.1]: https://github.com/Beerus57/vantage-sync/releases/tag/v1.0.1
 [1.0.0]: https://github.com/Beerus57/vantage-sync/releases/tag/v1.0.0

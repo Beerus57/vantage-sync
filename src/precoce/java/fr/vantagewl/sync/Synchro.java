@@ -291,6 +291,7 @@ public final class Synchro {
         Path c = jeu.resolve(chemin).normalize();
         if (!c.startsWith(jeu)) return null;
         if (monJar != null && c.equals(monJar)) return null; // jamais son propre fichier
+        if (c.equals(jeu.resolve("mods").resolve(Precoce.NOYAU))) return null; // ni le mod qu'il pose
         return c;
     }
 
