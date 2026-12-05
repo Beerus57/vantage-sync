@@ -2,6 +2,15 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [SemVer](https://semver.org/).
 
+## [1.0.1] - 2026-12-05
+
+### Changed
+- Join gate is now an in-game dialog (Minecraft dialogs): readable text, buttons to open the guide (with the game’s link confirmation), copy the link, or leave. Falls back to the text message after 5 minutes or if the dialog cannot be sent.
+- Each file is hashed once per launch instead of twice.
+
+### Fixed
+- Downloads are retried on network errors, `429` and `5xx` (up to 3 tries, `Retry-After` honored), so a busy CDN or per-IP rate limit no longer leaves the player out of sync.
+
 ## [1.0.0] - 2026-12-05
 
 ### Added
@@ -13,4 +22,5 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
 - Join gate with a localized message (en, fr, ru, be, uk, pl, de, es, pt).
 - Restart prompt when mods changed.
 
+[1.0.1]: https://github.com/Beerus57/vantage-sync/releases/tag/v1.0.1
 [1.0.0]: https://github.com/Beerus57/vantage-sync/releases/tag/v1.0.0

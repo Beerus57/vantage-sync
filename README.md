@@ -39,7 +39,8 @@ Vantage Sync runs inside the game: no launcher, no extra program, nothing to upd
 - **Duplicates** — a player jar carrying the same mod id is moved to `mods-vantagesync-doublons/`, never deleted.
 - **Self-update** — a new Vantage Sync published by the server is applied when the game closes.
 - **Multiplayer list** — the server is added on first launch.
-- **Join gate** — players without the mod, or out of date, get a clear message in English, French, Russian, Belarusian, Ukrainian, Polish, German, Spanish or Portuguese.
+- **Join gate** — players without the mod, or out of date, get an in-game dialog in their language (English, French, Russian, Belarusian, Ukrainian, Polish, German, Spanish, Portuguese) with buttons to open or copy the guide. Vanilla clients included.
+- **Resilient downloads** — network errors, `429` and `5xx` are retried (up to 3 tries, `Retry-After` honored); `404`, size or hash errors are not.
 - **Offline-safe** — if the manifest cannot be reached, the game starts with what is installed.
 
 ## Requirements
@@ -79,7 +80,7 @@ Without `serveur.json` the mod does nothing.
 | `nom` | Server name shown to players |
 | `adresse` | Added to the Multiplayer list (optional) |
 | `manifeste` | Manifest URL, HTTPS only |
-| `page` | Help page linked in the join message (optional) |
+| `page` | Help page opened from the join dialog (optional) |
 
 ### Manifest (format 1)
 

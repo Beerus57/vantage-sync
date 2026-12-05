@@ -17,12 +17,20 @@ import java.util.concurrent.ConcurrentHashMap;
 /** Banc de la synchro : faux serveur de packs sur 127.0.0.1, dossier de jeu temporaire. Lancer : java -cp gson.jar:classes fr.vantagewl.sync.BancSynchro */
 public final class BancSynchro {
     static final Map<String, byte[]> servis = new ConcurrentHashMap<>();
+    static final Map<String, Integer> pannes = new ConcurrentHashMap<>(), demandes = new ConcurrentHashMap<>();
     static int echecs = 0;
 
     public static void main(String[] a) throws Exception {
         HttpServer srv = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         srv.createContext("/", (ex) -> {
-            byte[] d = servis.get(ex.getRequestURI().getPath());
+            String chemin = ex.getRequestURI().getPath();
+            Integer p = pannes.computeIfPresent(chemin, (k, v) -> v - 1);
+            if (p != null && p >= 0) {
+                ex.getResponseHeaders().add("Retry-After", "1");
+                ex.sendResponseHeaders(p % 2 == 1 ? 429 : 503, -1); ex.close(); return;
+            }
+            byte[] d = servis.get(chemin);
+            demandes.merge(chemin, 1, Integer::sum);
             if (d == null) { ex.sendResponseHeaders(404, -1); ex.close(); return; }
             ex.sendResponseHeaders(200, d.length);
             ex.getResponseBody().write(d);
@@ -115,6 +123,18 @@ public final class BancSynchro {
         Synchro s11 = new Synchro(jeu, manifeste, monJar, (t) -> System.out.println("    " + t), Set.of(), true);
         s11.lancer(Synchro.Avancement.RIEN);
         verifier("11. version à l'empreinte fausse refusée", s11.majDuMod() == null && Arrays.equals(Files.readAllBytes(monJar), vs2));
+
+        // 12. Serveur saturé (429 avec Retry-After, puis 503) : nouvel essai, fichier posé ; un 404 n'est pas retenté
+        byte[] r1 = "mod R".getBytes();
+        servis.put("/cdn/r.jar", r1);
+        pannes.put("/cdn/r.jar", 2);
+        publier(base, "{\"chemin\":\"mods/r.jar\",\"sha1\":\"" + sha1(r1) + "\",\"url\":\"" + base + "/cdn/r.jar\"}",
+            "{\"chemin\":\"mods/absent.jar\",\"sha1\":\"" + sha1(a1) + "\",\"url\":\"" + base + "/cdn/absent.jar\"}");
+        long t0 = System.nanoTime();
+        r = lancer(jeu, manifeste, monJar);
+        long ms = (System.nanoTime() - t0) / 1_000_000;
+        verifier("12. posé après 429 puis 503 (" + ms + " ms)", Files.exists(jeu.resolve("mods/r.jar")) && ms >= 2000 && ms < 10000);
+        verifier("12. 404 essayé une seule fois", demandes.getOrDefault("/cdn/absent.jar", 0) == 1 && r.erreurs().size() == 1);
 
         // 8. Serveur des packs injoignable : le jeu démarre tel quel
         servis.remove("/jeton/vantage-sync.json");

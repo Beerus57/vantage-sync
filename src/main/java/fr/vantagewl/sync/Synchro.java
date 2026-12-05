@@ -28,6 +28,7 @@ import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
 
@@ -113,10 +114,12 @@ public final class Synchro {
 
         // 1. Ce qu'il faut poser : absent ou différent ; un fichier modifié par le joueur n'est remplacé que si le serveur a changé le sien
         List<Fichier> aPoser = new ArrayList<>();
+        Map<String, String> actuels = new java.util.HashMap<>(); // un seul hachage par fichier et par lancement
         for (Fichier f : voulus.values()) {
             Path cible = cible(f.chemin);
             if (cible == null) continue;
             String actuel = sha1De(cible);
+            actuels.put(f.chemin, actuel);
             if (f.sha1.equals(actuel)) continue;
             boolean mod = f.chemin.startsWith("mods/");
             if (!mod && actuel != null && f.sha1.equals(etat.get(f.chemin))) continue; // réglage modifié par le joueur, inchangé côté serveur
@@ -136,6 +139,7 @@ public final class Synchro {
                     if (!f.sha1.equals(telechargerVers(f.url, tmp, MAX_FICHIER))) throw new IOException("empreinte incorrecte");
                     Files.move(tmp, cible, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
                     synchronized (faits) {
+                        actuels.put(f.chemin, f.sha1);
                         if (existait) remplaces[0]++; else installes[0]++;
                         if (f.chemin.startsWith("mods/")) modsChanges[0]++;
                     }
@@ -163,9 +167,8 @@ public final class Synchro {
         // 3. Nouvel état : ce qui est en place et conforme
         Map<String, String> nouveau = new LinkedHashMap<>();
         for (Fichier f : voulus.values()) {
-            Path c = cible(f.chemin);
-            if (c == null) continue;
-            String actuel = sha1De(c);
+            if (!actuels.containsKey(f.chemin)) continue; // hors du dossier du jeu
+            String actuel = actuels.get(f.chemin);
             if (f.sha1.equals(actuel)) nouveau.put(f.chemin, f.sha1);
             else if (actuel != null && f.sha1.equals(etat.get(f.chemin)) && !f.chemin.startsWith("mods/")) nouveau.put(f.chemin, f.sha1); // réglage du joueur : on se souvient de la version serveur
         }
@@ -306,37 +309,72 @@ public final class Synchro {
         return r;
     }
 
+    /** Erreur qu'un nouvel essai ne changerait pas (404, taille, hôte). */
+    static final class Definitif extends IOException { Definitif(String m) { super(m); } }
+    /** 429 et 5xx : à retenter, après le délai demandé par le serveur s'il en donne un (-1 sinon). */
+    static final class Temporaire extends IOException { final long attenteMs; Temporaire(String m, long a) { super(m); attenteMs = a; } }
+
+    static final int ESSAIS = 3;
+    private interface Essai<T> { T faire() throws Exception; }
+
+    /** Coupure réseau, 429 ou 5xx (CDN, limite par IP du serveur des packs) : nouvel essai plutôt qu'un fichier manquant. */
+    static <T> T reprises(Essai<T> e) throws Exception {
+        for (int n = 1; ; n++) {
+            try { return e.faire(); }
+            catch (Definitif x) { throw x; }
+            catch (IOException x) {
+                if (n >= ESSAIS) throw x;
+                long attente = x instanceof Temporaire t && t.attenteMs >= 0 ? t.attenteMs : 1000L * (n == 1 ? 1 : 3);
+                Thread.sleep(attente + ThreadLocalRandom.current().nextLong(500)); // décalé : les 4 téléchargements ne repartent pas ensemble
+            }
+        }
+    }
+
     private InputStream ouvrir(URI url) throws IOException, InterruptedException {
         HttpRequest req = HttpRequest.newBuilder(url).timeout(Duration.ofMinutes(5)).header("User-Agent", "VantageSync/1.0 (vantagewl.com)").GET().build();
         HttpResponse<InputStream> r = http.send(req, HttpResponse.BodyHandlers.ofInputStream());
-        if (r.statusCode() != 200) { r.body().close(); throw new IOException("HTTP " + r.statusCode()); }
+        int s = r.statusCode();
+        if (s != 200) {
+            r.body().close();
+            if (s == 429 || s >= 500) throw new Temporaire("HTTP " + s, r.headers().firstValue("Retry-After").map(Synchro::secondes).orElse(-1L));
+            throw new Definitif("HTTP " + s);
+        }
         // Après redirection, l'hôte final doit rester autorisé
-        if (!admis(r.uri())) { r.body().close(); throw new IOException("redirigé vers " + r.uri().getHost()); }
+        if (!admis(r.uri())) { r.body().close(); throw new Definitif("redirigé vers " + r.uri().getHost()); }
         return r.body();
     }
 
-    private byte[] telecharger(URI url, long max) throws IOException, InterruptedException {
-        try (InputStream in = ouvrir(url)) {
-            byte[] data = in.readNBytes((int) max + 1);
-            if (data.length > max) throw new IOException("fichier trop gros");
-            return data;
-        }
+    /** Retry-After en secondes, plafonné à 30 s (la date HTTP n'est pas suivie : délai par défaut). */
+    private static long secondes(String v) {
+        try { return Math.min(30, Math.max(0, Long.parseLong(v.trim()))) * 1000; } catch (NumberFormatException e) { return -1; }
+    }
+
+    private byte[] telecharger(URI url, long max) throws Exception {
+        return reprises(() -> {
+            try (InputStream in = ouvrir(url)) {
+                byte[] data = in.readNBytes((int) max + 1);
+                if (data.length > max) throw new Definitif("fichier trop gros");
+                return data;
+            }
+        });
     }
 
     /** Écrit en flux dans dest et rend le SHA-1 (rien de gros en mémoire). */
     private String telechargerVers(URI url, Path dest, long max) throws Exception {
-        MessageDigest md = MessageDigest.getInstance("SHA-1");
-        long total = 0;
-        try (InputStream in = ouvrir(url); OutputStream out = Files.newOutputStream(dest)) {
-            byte[] b = new byte[65536];
-            for (int n; (n = in.read(b)) > 0; ) {
-                total += n;
-                if (total > max) throw new IOException("fichier trop gros");
-                md.update(b, 0, n);
-                out.write(b, 0, n);
+        return reprises(() -> {
+            MessageDigest md = MessageDigest.getInstance("SHA-1");
+            long total = 0;
+            try (InputStream in = ouvrir(url); OutputStream out = Files.newOutputStream(dest)) {
+                byte[] b = new byte[65536];
+                for (int n; (n = in.read(b)) > 0; ) {
+                    total += n;
+                    if (total > max) throw new Definitif("fichier trop gros");
+                    md.update(b, 0, n);
+                    out.write(b, 0, n);
+                }
             }
-        }
-        return HexFormat.of().formatHex(md.digest());
+            return HexFormat.of().formatHex(md.digest());
+        });
     }
 
     static String sha1De(Path p) {
