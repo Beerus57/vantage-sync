@@ -1,0 +1,28 @@
+modLoader="javafml"
+loaderVersion="[66,)"
+license="MIT"
+issueTrackerURL="https://github.com/Beerus57/vantage-sync/issues"
+
+[[mods]]
+modId="vantagesync"
+version="${file.jarVersion}"
+displayName="Vantage Sync"
+displayURL="https://github.com/Beerus57/vantage-sync"
+authors="VantageWL"
+description='''Keeps the player's mods in sync with the server: installs, updates and removes them at every launch.
+Downloads only from Modrinth, CurseForge and the server's own pack host, with SHA-1 checks.
+Only touches files it installed itself.'''
+
+[[dependencies.vantagesync]]
+    modId="forge"
+    mandatory=true
+    versionRange="[66,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.vantagesync]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="[26.3,26.4)"
+    ordering="NONE"
+    side="BOTH"

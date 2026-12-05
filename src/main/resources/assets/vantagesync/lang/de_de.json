@@ -1,0 +1,9 @@
+{
+  "vantagesync.titre": "Server-Mods von %s",
+  "vantagesync.redemarrer": "Die Server-Mods wurden gerade aktualisiert (%s Datei(en)). Minecraft lädt Mods nur beim Start: Starte das Spiel neu, um zu spielen.",
+  "vantagesync.erreurs": "%s Datei(en) konnten nicht heruntergeladen werden. Prüfe deine Verbindung und starte das Spiel neu.",
+  "vantagesync.quitter": "Spiel beenden",
+  "vantagesync.plustard": "Später",
+  "vantagesync.progression": "Server-Mods: %s / %s",
+  "vantagesync.ajoute": "Server zur Mehrspieler-Liste hinzugefügt: %s"
+}

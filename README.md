@@ -1,0 +1,124 @@
+<div align="center">
+
+# Vantage Sync
+
+**Server-driven mod sync for Minecraft Forge.**
+Players add one file once. Every launch after that installs, updates and removes mods to match the server.
+
+[![Build](https://github.com/Beerus57/vantage-sync/actions/workflows/build.yml/badge.svg)](https://github.com/Beerus57/vantage-sync/actions/workflows/build.yml)
+[![Release](https://img.shields.io/github/v/release/Beerus57/vantage-sync)](https://github.com/Beerus57/vantage-sync/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Minecraft 26.3](https://img.shields.io/badge/Minecraft-26.3-green)
+![Forge 66](https://img.shields.io/badge/Forge-66-orange)
+
+</div>
+
+## Why
+
+Modded servers lose players at the "install these 80 mods" step. Launchers fix that, but they are one more app to install.
+Vantage Sync runs inside the game: no launcher, no extra program, nothing to update by hand.
+
+## How it works
+
+```
+ Server owner                     Player's game                          Server
+ ────────────                     ─────────────                          ──────
+ publishes vantage-sync.json ──▶  at launch: reads the manifest
+                                  downloads missing/changed files
+                                  (SHA-1 checked), removes old ones
+                                  asks for one restart if mods changed
+                                                          joins ──────▶  checks the player is in sync,
+                                                                         otherwise explains what to do
+                                                                         in the player's language
+```
+
+## Features
+
+- **Install, update, remove** — only files it installed itself. Player's own mods are left alone.
+- **Configs** — a config the player edited is kept, unless the server changes it.
+- **Duplicates** — a player jar carrying the same mod id is moved to `mods-vantagesync-doublons/`, never deleted.
+- **Self-update** — a new Vantage Sync published by the server is applied when the game closes.
+- **Multiplayer list** — the server is added on first launch.
+- **Join gate** — players without the mod, or out of date, get a clear message in English, French, Russian, Belarusian, Ukrainian, Polish, German, Spanish or Portuguese.
+- **Offline-safe** — if the manifest cannot be reached, the game starts with what is installed.
+
+## Requirements
+
+| | |
+|---|---|
+| Minecraft | 26.3 |
+| Forge | 66.1+ |
+| Java | 25 |
+
+The same jar runs on the client and the server.
+
+## Setup (server owners)
+
+1. Host a manifest over HTTPS (format below).
+2. Add `vantagesync/serveur.json` to the jar:
+   ```sh
+   jar uf vantagesync-1.0.0.jar vantagesync/serveur.json
+   ```
+3. Put the jar in the server's `mods/` folder and give it to players.
+
+Without `serveur.json` the mod does nothing.
+
+### `vantagesync/serveur.json`
+
+```json
+{
+  "nom": "My Server",
+  "adresse": "play.example.com",
+  "manifeste": "https://packs.example.com/vantage-sync.json",
+  "page": "https://packs.example.com/"
+}
+```
+
+| Field | |
+|---|---|
+| `nom` | Server name shown to players |
+| `adresse` | Added to the Multiplayer list (optional) |
+| `manifeste` | Manifest URL, HTTPS only |
+| `page` | Help page linked in the join message (optional) |
+
+### Manifest (format 1)
+
+```json
+{
+  "format": 1,
+  "nom": "My Server",
+  "mc": "26.3",
+  "chargeur": "forge",
+  "chargeurVersion": "66.1.9",
+  "generation": "3f2a…",
+  "fichiers": [
+    { "chemin": "mods/voicechat-forge-2.6.27+26.3.jar", "sha1": "0832bcb3…", "url": "https://cdn.modrinth.com/…" },
+    { "chemin": "config/voicechat/voicechat-client.properties", "sha1": "9b1c…" }
+  ],
+  "mod": { "sha1": "…", "url": "https://packs.example.com/vantagesync.jar" }
+}
+```
+
+- `generation` changes whenever a file changes; the server compares it at join time.
+- A file without `url` is fetched next to the manifest.
+- `mod` (optional) announces the Vantage Sync jar players should run.
+
+## Security
+
+- HTTPS only. Files come from Modrinth, CurseForge or the manifest's own host; redirects must stay on them.
+- Every file is streamed, SHA-1 checked, then moved in place atomically. Limits: 256 MB per file, 2000 files.
+- Paths are restricted to game folders (`mods`, `config`, `resourcepacks`, `shaderpacks`, …); no `..`, nothing outside the game directory.
+- Nothing outside its own list is ever deleted.
+
+Report vulnerabilities privately: see [SECURITY.md](SECURITY.md).
+
+## Build
+
+```sh
+./gradlew build     # jar in build/libs/, also runs the sync test bench
+```
+
+## License
+
+[MIT](LICENSE). Mods distributed through a manifest keep their own licenses.
+Minecraft is a trademark of Mojang AB. This project is not affiliated with Mojang or Microsoft.

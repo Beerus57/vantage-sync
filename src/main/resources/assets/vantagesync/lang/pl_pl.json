@@ -1,0 +1,9 @@
+{
+  "vantagesync.titre": "Mody serwera %s",
+  "vantagesync.redemarrer": "Mody serwera zostały właśnie zaktualizowane (plików: %s). Minecraft wczytuje mody tylko przy uruchomieniu: uruchom grę ponownie, aby grać.",
+  "vantagesync.erreurs": "Nie udało się pobrać plików: %s. Sprawdź połączenie i uruchom grę ponownie.",
+  "vantagesync.quitter": "Wyjdź z gry",
+  "vantagesync.plustard": "Później",
+  "vantagesync.progression": "Mody serwera: %s / %s",
+  "vantagesync.ajoute": "Serwer dodany do listy „Tryb wieloosobowy”: %s"
+}

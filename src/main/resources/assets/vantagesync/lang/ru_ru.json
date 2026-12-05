@@ -1,0 +1,9 @@
+{
+  "vantagesync.titre": "Моды сервера %s",
+  "vantagesync.redemarrer": "Моды сервера только что обновлены (файлов: %s). Minecraft загружает моды только при запуске: перезапустите игру, чтобы играть.",
+  "vantagesync.erreurs": "Не удалось загрузить файлов: %s. Проверьте подключение и перезапустите игру.",
+  "vantagesync.quitter": "Выйти из игры",
+  "vantagesync.plustard": "Позже",
+  "vantagesync.progression": "Моды сервера: %s / %s",
+  "vantagesync.ajoute": "Сервер добавлен в список «Сетевая игра»: %s"
+}

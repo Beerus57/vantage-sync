@@ -1,0 +1,9 @@
+{
+  "vantagesync.titre": "Mods del servidor %s",
+  "vantagesync.redemarrer": "Los mods del servidor se acaban de actualizar (%s archivo(s)). Minecraft solo carga los mods al iniciarse: reinicia el juego para jugar.",
+  "vantagesync.erreurs": "No se pudieron descargar %s archivo(s). Comprueba tu conexión y reinicia el juego.",
+  "vantagesync.quitter": "Salir del juego",
+  "vantagesync.plustard": "Más tarde",
+  "vantagesync.progression": "Mods del servidor: %s / %s",
+  "vantagesync.ajoute": "Servidor añadido a la lista Multijugador: %s"
+}

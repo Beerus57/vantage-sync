@@ -1,0 +1,9 @@
+{
+  "vantagesync.titre": "%s server mods",
+  "vantagesync.redemarrer": "The server mods were just updated (%s file(s)). Minecraft only loads mods at startup: restart the game to play.",
+  "vantagesync.erreurs": "%s file(s) could not be downloaded. Check your connection and restart the game.",
+  "vantagesync.quitter": "Quit game",
+  "vantagesync.plustard": "Later",
+  "vantagesync.progression": "Server mods: %s / %s",
+  "vantagesync.ajoute": "Server added to the Multiplayer list: %s"
+}

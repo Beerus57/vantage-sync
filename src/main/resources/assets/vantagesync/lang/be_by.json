@@ -1,0 +1,9 @@
+{
+  "vantagesync.titre": "Моды сервера %s",
+  "vantagesync.redemarrer": "Моды сервера толькі што абноўлены (файлаў: %s). Minecraft загружае моды толькі пры запуску: перазапусціце гульню, каб гуляць.",
+  "vantagesync.erreurs": "Не ўдалося спампаваць файлаў: %s. Праверце злучэнне і перазапусціце гульню.",
+  "vantagesync.quitter": "Выйсці з гульні",
+  "vantagesync.plustard": "Пазней",
+  "vantagesync.progression": "Моды сервера: %s / %s",
+  "vantagesync.ajoute": "Сервер дададзены ў спіс «Сеткавая гульня»: %s"
+}
