@@ -107,6 +107,18 @@ public final class BancSynchro {
         verifier("9. doublon mis de côté", !Files.exists(jeu.resolve("mods/moda-ancien.jar")) && Files.exists(jeu.resolve("mods-vantagesync-doublons/moda-ancien.jar")));
         verifier("9. autre mod du joueur intact", Files.exists(jeu.resolve("mods/autre.jar")) && r.redemarrer());
 
+        // 9b. Pack d'une autre version de Minecraft (26.3, jeu lancé en 1.20.1) : rien installé ni retiré ; même version : installé
+        byte[] jarV = jar("modv");
+        servis.put("/cdn/modv.jar", jarV);
+        publier(base, "{\"chemin\":\"mods/modv.jar\",\"sha1\":\"" + sha1(jarV) + "\",\"url\":\"" + base + "/cdn/modv.jar\"}");
+        r = new Synchro(jeu, manifeste, monJar, (t) -> System.out.println("    " + t), Set.of(), true).versionLancee("1.20.1").lancer(Synchro.Avancement.RIEN);
+        verifier("9b. autre version : rien installé, nos mods 26.3 mis de côté", !Files.exists(jeu.resolve("mods/modv.jar")) && !Files.exists(jeu.resolve("mods/moda-2.jar"))
+            && Files.exists(jeu.resolve("mods-vantagesync-26.3/moda-2.jar")) && Files.exists(jeu.resolve("mods/autre.jar")) && !r.erreurs().isEmpty());
+        r = new Synchro(jeu, manifeste, monJar, (t) -> System.out.println("    " + t), Set.of(), true).versionLancee("1.20.1").lancer(Synchro.Avancement.RIEN);
+        verifier("9b. relancé : rien de plus", r.retires() == 0);
+        r = new Synchro(jeu, manifeste, monJar, (t) -> System.out.println("    " + t), Set.of(), true).versionLancee("26.3").lancer(Synchro.Avancement.RIEN);
+        verifier("9b. bonne version : installé", Files.exists(jeu.resolve("mods/modv.jar")));
+
         // 10. Nouvelle version du mod annoncée : téléchargée à part, puis posée par MiseAJour (processus du jeu déjà fini)
         byte[] vs2 = "Vantage Sync v2".getBytes();
         servis.put("/cdn/vs2.jar", vs2);
@@ -153,6 +165,38 @@ public final class BancSynchro {
         verifier("emplacement jar: (26.3)", Precoce.depuisEmplacement("jar:file:///s/mods/VantageSync-Essai.jar!/").equals(Path.of("/s/mods/VantageSync-Essai.jar")));
         verifier("emplacement union: (1.20.1)", Precoce.depuisEmplacement("union:/s/mods/VantageSync-Essai.jar%2394!/").equals(Path.of("/s/mods/VantageSync-Essai.jar")));
         verifier("emplacement union: avec espace", Precoce.depuisEmplacement("union:/s/mes mods/x.jar%2394!/").equals(Path.of("/s/mes mods/x.jar")));
+
+        // Packs de textures et de shaders activés
+        Path j2 = Files.createTempDirectory("vs-packs");
+        Files.createDirectories(j2.resolve("resourcepacks"));
+        Files.createDirectories(j2.resolve("shaderpacks"));
+        Files.createDirectories(j2.resolve("mods"));
+        Files.writeString(j2.resolve("resourcepacks/Faithful 32x.zip"), "z");
+        Files.writeString(j2.resolve("resourcepacks/Choix.zip"), "z");
+        Files.writeString(j2.resolve("shaderpacks/Complementary R!.zip"), "z");
+        Files.writeString(j2.resolve("mods/oculus-mc1.20.1-1.8.0.jar"), "z");
+        Files.writeString(j2.resolve("options.txt"), "version:3465\nresourcePacks:[\"vanilla\",\"mod_resources\"]\nincompatibleResourcePacks:[\"file/Faithful 32x.zip\"]\nlang:fr_fr\n");
+        com.google.gson.JsonObject man = com.google.gson.JsonParser.parseString("{\"activer\":[{\"chemin\":\"resourcepacks/Faithful 32x.zip\",\"mode\":\"impose\"},{\"chemin\":\"resourcepacks/Choix.zip\",\"mode\":\"choix\"},{\"chemin\":\"shaderpacks/Complementary R!.zip\",\"mode\":\"impose\"},{\"chemin\":\"../options.txt\",\"mode\":\"impose\"},{\"chemin\":\"resourcepacks/Absent.zip\",\"mode\":\"impose\"}]}").getAsJsonObject();
+        verifier("activer : chemins douteux écartés", Activation.lire(man).size() == 4);
+        Activation.appliquer(j2, Activation.lire(man), (t) -> System.out.println("    " + t));
+        String opt = Files.readString(j2.resolve("options.txt"));
+        verifier("textures activées, autres lignes gardées", opt.contains("resourcePacks:[\"vanilla\",\"mod_resources\",\"file/Faithful 32x.zip\",\"file/Choix.zip\"]") && opt.contains("lang:fr_fr") && opt.contains("version:3465"));
+        verifier("gardés même si faits pour une autre version", opt.contains("incompatibleResourcePacks:[\"file/Faithful 32x.zip\",\"file/Choix.zip\"]"));
+        String oc = Files.readString(j2.resolve("config/oculus.properties"), StandardCharsets.ISO_8859_1);
+        verifier("shader activé (Oculus seul)", oc.contains("shaderPack=Complementary R\\!.zip") && oc.contains("enableShaders=true") && !Files.exists(j2.resolve("config/iris.properties")));
+        // Le joueur retire les deux packs : l'imposé revient, celui au choix reste retiré
+        Files.writeString(j2.resolve("options.txt"), "resourcePacks:[\"vanilla\"]\n");
+        Activation.appliquer(j2, Activation.lire(man), (t) -> { });
+        String opt2 = Files.readString(j2.resolve("options.txt"));
+        verifier("imposé réactivé, choix respecté", opt2.contains("file/Faithful 32x.zip") && !opt2.contains("file/Choix.zip"));
+        // Premier lancement (pas d'options.txt) : la liste est créée
+        Files.delete(j2.resolve("options.txt"));
+        Activation.appliquer(j2, Activation.lire(man), (t) -> { });
+        verifier("premier lancement", Files.readString(j2.resolve("options.txt")).equals("resourcePacks:[\"vanilla\",\"file/Faithful 32x.zip\"]\nincompatibleResourcePacks:[\"file/Faithful 32x.zip\"]\n"));
+        // Déjà actif à sa place : rien n'est réécrit, l'ordre choisi par le joueur est gardé
+        Files.writeString(j2.resolve("options.txt"), "resourcePacks:[\"file/Faithful 32x.zip\",\"vanilla\"]\nincompatibleResourcePacks:[\"file/Faithful 32x.zip\"]\n");
+        Activation.appliquer(j2, Activation.lire(man), (t) -> { });
+        verifier("ordre du joueur gardé", Files.readString(j2.resolve("options.txt")).startsWith("resourcePacks:[\"file/Faithful 32x.zip\",\"vanilla\"]"));
 
         System.out.println(echecs == 0 ? "BANC OK" : "BANC : " + echecs + " échec(s)");
         System.exit(echecs == 0 ? 0 : 1);

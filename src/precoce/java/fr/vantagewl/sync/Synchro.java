@@ -59,6 +59,9 @@ public final class Synchro {
     private final Set<String> hotes;
     private final boolean httpLocal;
     private JsonObject lu;
+    private String mcLance; // version de Minecraft lancée : un pack fait pour une autre n'est pas installé
+
+    Synchro versionLancee(String mc) { this.mcLance = mc; return this; }
 
     /** Fichiers admis depuis Modrinth, CurseForge et l'hôte du manifeste. */
     public Synchro(Path jeu, URI manifeste, Path monJar, Consumer<String> journal) { this(jeu, manifeste, monJar, journal, avec(HOTES, manifeste.getHost()), false); }
@@ -93,6 +96,16 @@ public final class Synchro {
         if (!m.has("format") || m.get("format").getAsInt() != 1) {
             erreurs.add("format de manifeste inconnu");
             return new Resultat(null, 0, 0, 0, 0, erreurs, false);
+        }
+        // Pack d'une autre version de Minecraft (serveur changé de version, pas encore republié, ou mauvais profil lancé) :
+        // ses mods ne chargeraient pas et empêcheraient le jeu de démarrer. Rien n'est installé, et les mods que nous avions
+        // installés pour une autre version sont mis de côté (jamais supprimés) : le pack de la bonne version les remplacera.
+        String mcPack = m.has("mc") && !m.get("mc").isJsonNull() ? m.get("mc").getAsString() : null;
+        if (mcLance != null && mcPack != null && !mcLance.equals(mcPack)) {
+            journal.accept("pack prévu pour Minecraft " + mcPack + ", jeu lancé en " + mcLance + " : rien n'est installé");
+            erreurs.add("pack prévu pour Minecraft " + mcPack);
+            int ranges = rangerAutreVersion(mcPack, erreurs);
+            return new Resultat(null, 0, 0, ranges, ranges, erreurs, false);
         }
         String generation = m.get("generation").getAsString();
         Path dossierEtat = jeu.resolve("vantagesync");
@@ -181,6 +194,7 @@ public final class Synchro {
             Files.createDirectories(dossierEtat);
             JsonObject o = new JsonObject();
             o.addProperty("generation", erreurs.isEmpty() ? generation : "incomplete");
+            if (mcPack != null) o.addProperty("mc", mcPack);
             JsonObject fs = new JsonObject();
             nouveau.forEach(fs::addProperty);
             o.add("fichiers", fs);
@@ -191,6 +205,40 @@ public final class Synchro {
         journal.accept("synchro " + generation.substring(0, Math.min(8, generation.length())) + " : " + installes[0] + " installé(s), " + remplaces[0] + " remplacé(s), " + retires + " retiré(s), " + erreurs.size() + " erreur(s)");
         for (String err : erreurs) journal.accept("  " + err);
         return new Resultat(generation, installes[0], remplaces[0], retires, modsChanges[0], erreurs, false);
+    }
+
+    /**
+     * Mods installés par nous pour une autre version que celle lancée (etat.json : « mc », ou celle du pack pour un état
+     * d'avant 1.3.0) → mods-vantagesync-&lt;version&gt;/. Les réglages restent. Rend le nombre de mods rangés.
+     */
+    int rangerAutreVersion(String mcPack, List<String> erreurs) {
+        Path fichierEtat = jeu.resolve("vantagesync").resolve("etat.json");
+        String mcEtat = mcPack;
+        try { JsonObject o = JsonParser.parseString(Files.readString(fichierEtat)).getAsJsonObject(); if (o.has("mc")) mcEtat = o.get("mc").getAsString(); }
+        catch (Exception e) { return 0; } // rien installé par nous
+        if (mcEtat.equals(mcLance) || !mcEtat.matches("[0-9][0-9a-z.+-]{0,30}")) return 0;
+        Map<String, String> etat = lireEtat(fichierEtat), reste = new LinkedHashMap<>();
+        Path cote = jeu.resolve("mods-vantagesync-" + mcEtat);
+        int n = 0;
+        for (Map.Entry<String, String> e : etat.entrySet()) {
+            Path c = cible(e.getKey());
+            if (!e.getKey().startsWith("mods/") || c == null || !Files.exists(c)) { reste.put(e.getKey(), e.getValue()); continue; }
+            try { Files.createDirectories(cote); Files.move(c, cote.resolve(c.getFileName()), StandardCopyOption.REPLACE_EXISTING); n++; }
+            catch (IOException x) { erreurs.add("mise de côté impossible : " + e.getKey()); reste.put(e.getKey(), e.getValue()); }
+        }
+        try {
+            JsonObject o = new JsonObject();
+            o.addProperty("generation", "autre-version");
+            o.addProperty("mc", mcEtat);
+            JsonObject fs = new JsonObject();
+            reste.forEach(fs::addProperty);
+            o.add("fichiers", fs);
+            Path tmp = fichierEtat.resolveSibling("etat.json.tmp");
+            Files.writeString(tmp, new Gson().toJson(o));
+            Files.move(tmp, fichierEtat, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        } catch (IOException e) { erreurs.add("état non enregistré : " + e.getMessage()); }
+        if (n > 0) journal.accept(n + " mod(s) de Minecraft " + mcEtat + " mis de côté dans " + cote.getFileName() + "/");
+        return n;
     }
 
     private int ecarterDoublons(Set<String> nos, List<String> erreurs) {
@@ -244,7 +292,9 @@ public final class Synchro {
         return ids;
     }
 
-    /** Génération appliquée au dernier lancement (lue par le contrôle du serveur). */
+    /** Manifeste lu par le dernier lancer() ; null hors ligne. */
+    JsonObject manifesteLu() { return lu; }
+
     /**
      * Nouvelle version de Vantage Sync annoncée par le manifeste (champ "mod") : téléchargée dans vantagesync/maj.jar,
      * empreinte vérifiée. Rend ce fichier, ou null si le mod est à jour (après lancer()).

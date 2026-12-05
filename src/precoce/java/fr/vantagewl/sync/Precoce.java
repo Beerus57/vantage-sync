@@ -50,7 +50,7 @@ public final class Precoce implements ITransformationService {
         Path mods = jeu.resolve("mods");
         String reglages = ressource("/vantagesync/serveur.json");
         if (reglages != null) System.setProperty("vantagesync.serveur", reglages);
-        poserNoyau(mods, monJar);
+        try { poserNoyau(mods, monJar); } catch (Exception e) { LOG.error("Vantage Sync : mod non posé, la synchro continue", e); }
         if (reglages == null) { LOG.warn("Vantage Sync : aucun serveur dans ce fichier (vantagesync/serveur.json absent)"); return; }
         if (!cible.contains("client")) return; // serveur : le mod contrôle les joueurs, pas de synchro
         synchroniser(jeu, monJar, reglages);
@@ -98,7 +98,7 @@ public final class Precoce implements ITransformationService {
             Path tmp = mods.resolve(NOYAU + ".vs-tmp");
             Files.write(tmp, octets);
             if (Files.isRegularFile(noyau) && Synchro.sha1De(noyau).equals(Synchro.sha1De(tmp))) Files.delete(tmp);
-            else { Files.move(tmp, noyau, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE); LOG.info("Vantage Sync : mod {} posé dans mods/{}", entree, NOYAU); }
+            else { remplacer(tmp, noyau, octets); LOG.info("Vantage Sync : mod {} posé dans mods/{}", entree, NOYAU); }
         }
         try (DirectoryStream<Path> d = Files.newDirectoryStream(mods, "*.jar")) {
             for (Path p : d) {
@@ -110,6 +110,27 @@ public final class Precoce implements ITransformationService {
                 LOG.warn("Vantage Sync : copie mise de côté (ancienne ou d'une autre version) : {}", p.getFileName());
             }
         }
+    }
+
+    /**
+     * Windows refuse parfois de remplacer un .jar que le lanceur ou l'antivirus tient ouvert (AccessDeniedException) :
+     * on réessaie, puis on réécrit le fichier en place (droit d'écriture seulement), sinon l'ancien est mis de côté.
+     */
+    static void remplacer(Path tmp, Path cible, byte[] octets) throws Exception {
+        Exception derniere = null;
+        for (int i = 0; i < 6; i++) {
+            try { Files.move(tmp, cible, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE); return; }
+            catch (Exception e) { derniere = e; Thread.sleep(250); }
+        }
+        try { Files.write(cible, octets); Files.deleteIfExists(tmp); return; } catch (Exception e) { derniere.addSuppressed(e); }
+        try {
+            Path cote = cible.getParent().resolveSibling("mods-vantagesync-doublons");
+            Files.createDirectories(cote);
+            Files.move(cible, cote.resolve(cible.getFileName() + "-" + System.currentTimeMillis()), StandardCopyOption.REPLACE_EXISTING);
+            Files.move(tmp, cible, StandardCopyOption.REPLACE_EXISTING);
+            return;
+        } catch (Exception e) { derniere.addSuppressed(e); }
+        throw derniere;
     }
 
     private static final Pattern FMLLOADER = Pattern.compile("fmlloader-(\\d[^/!]*?)-\\d+(?:\\.\\d+)*\\.jar");
@@ -152,12 +173,14 @@ public final class Precoce implements ITransformationService {
         if (!"https".equals(manifeste.getScheme()) || manifeste.getHost() == null) throw new IllegalArgumentException("manifeste : adresse https attendue");
         String nom = o.get("nom").getAsString();
         ProgressMeter[] barre = {null};
-        Synchro synchro = new Synchro(jeu, manifeste, monJar, (t) -> LOG.info("Vantage Sync : {}", t));
+        Synchro synchro = new Synchro(jeu, manifeste, monJar, (t) -> LOG.info("Vantage Sync : {}", t)).versionLancee(versionMc());
         Synchro.Resultat r = synchro.lancer(new Synchro.Avancement() {
             public void debut(int total) { if (total > 0) barre[0] = StartupNotificationManager.addProgressBar("Vantage Sync · " + nom, total); }
             public void fait(int n, String chemin) { if (barre[0] != null) { barre[0].setAbsolute(n); barre[0].label("Vantage Sync · " + n + " / " + barre[0].steps()); } }
         });
         if (barre[0] != null) barre[0].complete();
+        try { Activation.appliquer(jeu, Activation.lire(synchro.manifesteLu()), (t) -> LOG.info("Vantage Sync : {}", t)); }
+        catch (Throwable t) { LOG.warn("Vantage Sync : packs non activés", t); }
         Path maj = synchro.majDuMod();
         if (maj != null) try { MiseAJour.programmer(maj, monJar); } catch (Exception x) { LOG.warn("Vantage Sync : mise à jour non programmée", x); }
         JsonObject res = new JsonObject();

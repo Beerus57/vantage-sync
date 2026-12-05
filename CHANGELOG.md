@@ -2,6 +2,15 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [SemVer](https://semver.org/).
 
+## [1.3.0] - 2026-12-06
+
+### Added
+- Resource packs and shader packs from the server pack can be turned on for the player: `impose` (on at every launch) or `choix` (turned on once, then the player decides). Shaders use Oculus or Iris settings.
+
+### Fixed
+- A pack made for another Minecraft version (server moved to a new version and not republished yet, or the wrong game profile launched) is no longer installed: its mods would stop the game from starting. Mods Vantage Sync had installed for another version are moved to `mods-vantagesync-<version>/` (never deleted); the pack for the right version brings the right ones back.
+- On Windows, replacing the Vantage Sync mod could fail when the file was held open (AccessDeniedException); the sync was then skipped. The mod is now replaced with retries and fallbacks, and a failure there no longer stops the sync.
+
 ## [1.2.0] - 2026-12-06
 
 ### Added
