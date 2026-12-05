@@ -6,3 +6,4 @@ out/
 *.iml
 .vscode/
 tests/apercu-page.html
+versions/*/run/

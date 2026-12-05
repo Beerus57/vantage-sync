@@ -2,6 +2,15 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [SemVer](https://semver.org/).
 
+## [1.2.0] - 2026-12-06
+
+### Added
+- Minecraft 1.20.1 (Forge 47, Java 17). The same jar serves 1.20.1 and 26.3: the startup service places the mod built for the running version.
+
+### Fixed
+- A Vantage Sync mod built for another Minecraft version is moved to `mods-vantagesync-doublons/` instead of stopping the game.
+- The jar now finds its own file on every Forge version, so self-updates are applied again.
+
 ## [1.1.0] - 2026-12-05
 
 ### Changed
@@ -31,6 +40,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
 - Join gate with a localized message (en, fr, ru, be, uk, pl, de, es, pt).
 - Restart prompt when mods changed.
 
+[1.2.0]: https://github.com/Beerus57/vantage-sync/releases/tag/v1.2.0
 [1.1.0]: https://github.com/Beerus57/vantage-sync/releases/tag/v1.1.0
 [1.0.1]: https://github.com/Beerus57/vantage-sync/releases/tag/v1.0.1
 [1.0.0]: https://github.com/Beerus57/vantage-sync/releases/tag/v1.0.0

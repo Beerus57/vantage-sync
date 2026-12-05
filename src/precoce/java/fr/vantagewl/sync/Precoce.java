@@ -46,6 +46,7 @@ public final class Precoce implements ITransformationService {
         Path jeu = env.getProperty(IEnvironment.Keys.GAMEDIR.get()).orElse(Path.of(".")).toAbsolutePath().normalize();
         String cible = env.getProperty(IEnvironment.Keys.LAUNCHTARGET.get()).orElse("");
         Path monJar = monJar();
+        LOG.info("Vantage Sync : {} (Minecraft {})", monJar, versionMc());
         Path mods = jeu.resolve("mods");
         String reglages = ressource("/vantagesync/serveur.json");
         if (reglages != null) System.setProperty("vantagesync.serveur", reglages);
@@ -56,8 +57,22 @@ public final class Precoce implements ITransformationService {
     }
 
     private static Path monJar() {
-        try { return Path.of(Precoce.class.getProtectionDomain().getCodeSource().getLocation().toURI()).toAbsolutePath().normalize(); }
-        catch (Exception e) { return null; }
+        try { return depuisEmplacement(String.valueOf(Precoce.class.getProtectionDomain().getCodeSource().getLocation())); }
+        catch (Exception e) { LOG.warn("Vantage Sync : emplacement de ce fichier inconnu", e); return null; }
+    }
+
+    /**
+     * jar:file:///…/x.jar!/ (Forge 26.3), union:/…/x.jar%2394!/ (Forge 1.20.1, securejarhandler) ou file:/…/x.jar → chemin du .jar.
+     * (Path.of sur l'URI jar: rendait « / » dans le .jar : jamais le fichier lui-même.)
+     */
+    static Path depuisEmplacement(String u) throws Exception {
+        if (u.startsWith("jar:")) { u = u.substring("jar:".length()); int i = u.indexOf("!/"); if (i >= 0) u = u.substring(0, i); }
+        if (u.startsWith("union:")) {
+            String s = u.substring("union:".length());
+            for (String fin : new String[] { "%23", "#", "!" }) { int i = s.indexOf(fin); if (i >= 0) s = s.substring(0, i); }
+            return Path.of(URI.create("file://" + (s.startsWith("/") ? "" : "/") + s.replace(" ", "%20"))).toAbsolutePath().normalize();
+        }
+        return Path.of(URI.create(u)).toAbsolutePath().normalize();
     }
 
     private static String ressource(String nom) throws Exception {
@@ -66,28 +81,62 @@ public final class Precoce implements ITransformationService {
         }
     }
 
-    /** Pose (ou met à jour) le mod, et met de côté tout autre .jar qui déclare le mod vantagesync (anciennes versions). */
+    /**
+     * Pose (ou met à jour) le mod de la version de Minecraft lancée (vantagesync/noyau-&lt;version&gt;.jar), et met de côté
+     * tout autre .jar qui déclare le mod vantagesync : anciennes copies, ou mod d'une autre version (il empêcherait le jeu de démarrer).
+     * Version sans mod prévu : rien n'est posé, la synchro tourne quand même.
+     */
     private static void poserNoyau(Path mods, Path monJar) throws Exception {
         Files.createDirectories(mods);
         Path noyau = mods.resolve(NOYAU);
-        try (InputStream in = Precoce.class.getResourceAsStream("/vantagesync/noyau.jar")) {
-            if (in == null) throw new IllegalStateException("vantagesync/noyau.jar absent de ce fichier");
+        String mc = versionMc();
+        String entree = choisirNoyau(mc);
+        if (entree == null) LOG.warn("Vantage Sync : pas de mod prévu pour Minecraft {} ; synchro seule", mc);
+        else try (InputStream in = Precoce.class.getResourceAsStream("/" + entree)) {
+            if (in == null) throw new IllegalStateException(entree + " absent de ce fichier");
             byte[] octets = in.readAllBytes();
             Path tmp = mods.resolve(NOYAU + ".vs-tmp");
             Files.write(tmp, octets);
             if (Files.isRegularFile(noyau) && Synchro.sha1De(noyau).equals(Synchro.sha1De(tmp))) Files.delete(tmp);
-            else { Files.move(tmp, noyau, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE); LOG.info("Vantage Sync : mod posé dans mods/{}", NOYAU); }
+            else { Files.move(tmp, noyau, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE); LOG.info("Vantage Sync : mod {} posé dans mods/{}", entree, NOYAU); }
         }
         try (DirectoryStream<Path> d = Files.newDirectoryStream(mods, "*.jar")) {
             for (Path p : d) {
                 Path n = p.toAbsolutePath().normalize();
-                if (n.equals(noyau.toAbsolutePath().normalize()) || n.equals(monJar) || !declareVantageSync(p)) continue;
+                if ((entree != null && n.equals(noyau.toAbsolutePath().normalize())) || n.equals(monJar) || !declareVantageSync(p)) continue;
                 Path cote = mods.resolveSibling("mods-vantagesync-doublons");
                 Files.createDirectories(cote);
                 Files.move(p, cote.resolve(p.getFileName()), StandardCopyOption.REPLACE_EXISTING);
-                LOG.warn("Vantage Sync : ancienne copie mise de côté : {}", p.getFileName());
+                LOG.warn("Vantage Sync : copie mise de côté (ancienne ou d'une autre version) : {}", p.getFileName());
             }
         }
+    }
+
+    private static final Pattern FMLLOADER = Pattern.compile("fmlloader-(\\d[^/!]*?)-\\d+(?:\\.\\d+)*\\.jar");
+
+    /** Version de Minecraft lancée : FML la connaît, et le nom de son .jar la porte (fmlloader-1.20.1-47.4.28.jar). */
+    static String versionMc() {
+        try {
+            var v = net.minecraftforge.fml.loading.FMLLoader.versionInfo();
+            if (v != null && v.mcVersion() != null) return v.mcVersion();
+        } catch (Throwable ignore) { }
+        try {
+            var m = FMLLOADER.matcher(String.valueOf(net.minecraftforge.fml.loading.FMLLoader.class.getProtectionDomain().getCodeSource().getLocation()));
+            if (m.find()) return m.group(1);
+        } catch (Throwable ignore) { }
+        return null;
+    }
+
+    private static String choisirNoyau(String mc) {
+        for (String e : candidats(mc)) if (Precoce.class.getResource("/" + e) != null) return e;
+        return null;
+    }
+
+    /** Ordre d'essai : version exacte, puis de moins en moins précise (26.3.1 → noyau-26.3.1, noyau-26.3) ; jamais la seule version majeure. */
+    static List<String> candidats(String mc) {
+        List<String> l = new java.util.ArrayList<>();
+        for (String v = mc; v != null && v.indexOf('.') > 0; v = v.substring(0, v.lastIndexOf('.'))) l.add("vantagesync/noyau-" + v + ".jar");
+        return l;
     }
 
     private static boolean declareVantageSync(Path jar) {

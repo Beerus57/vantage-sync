@@ -3,7 +3,7 @@ plugins {
     id 'net.minecraftforge.gradle' version '[7.0.17,8)'
 }
 
-version = '1.1.0'
+version = '1.2.0'
 group = 'fr.vantagewl.sync'
 base { archivesName = 'vantagesync' }
 
@@ -37,14 +37,25 @@ jar {
     manifest { attributes('Implementation-Title': 'Vantage Sync', 'Implementation-Version': project.version) }
 }
 
-// Service de démarrage (src/precoce) : synchro avant la lecture des mods par Forge
+// Textes communs à toutes les versions de Minecraft
+sourceSets.main.java.srcDir 'src/commun/java'
+
+// Service de démarrage (src/precoce) : synchro avant la lecture des mods par Forge.
+// Java 17 : il tourne aussi sous Forge 1.20.1 (même ModLauncher 10, même API).
 sourceSets {
     precoce { compileClasspath += main.compileClasspath }
 }
+tasks.named('compilePrecoceJava', JavaCompile) { options.release = 17 }
+
+// Un mod « en jeu » par version de Minecraft, le service pose celui de la version lancée.
+// versions/forge-1.20.1 se construit à part, avant (construire.sh, workflows GitHub).
+def noyau1201 = file('versions/forge-1.20.1/build/libs/noyau-1.20.1.jar')
 tasks.register('vantagesyncJar', Jar) {
     archiveBaseName = 'vantagesync'
     from sourceSets.precoce.output
-    from(tasks.jar) { into 'vantagesync'; rename { 'noyau.jar' } }
+    from(tasks.jar) { into 'vantagesync'; rename { 'noyau-26.3.jar' } }
+    from(noyau1201) { into 'vantagesync' }
+    doFirst { if (!noyau1201.isFile()) throw new GradleException("${noyau1201} absent : construire versions/forge-1.20.1 d'abord") }
     manifest { attributes('Implementation-Title': 'Vantage Sync', 'Implementation-Version': project.version) }
 }
 tasks.named('assemble') { dependsOn 'vantagesyncJar' }

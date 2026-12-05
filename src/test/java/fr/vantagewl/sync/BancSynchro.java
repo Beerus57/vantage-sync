@@ -10,6 +10,7 @@ import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.util.Arrays;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -142,6 +143,17 @@ public final class BancSynchro {
         verifier("8. hors ligne sans casse", r.horsLigne() && Files.exists(jeu.resolve("mods/perso.jar")));
 
         srv.stop(0);
+        // Choix du mod par version de Minecraft
+        verifier("noyau 1.20.1", Precoce.candidats("1.20.1").equals(List.of("vantagesync/noyau-1.20.1.jar", "vantagesync/noyau-1.20.jar")));
+        verifier("noyau 26.3", Precoce.candidats("26.3").equals(List.of("vantagesync/noyau-26.3.jar")));
+        verifier("noyau 26.3.1 → 26.3", Precoce.candidats("26.3.1").equals(List.of("vantagesync/noyau-26.3.1.jar", "vantagesync/noyau-26.3.jar")));
+        verifier("version inconnue", Precoce.candidats(null).isEmpty() && Precoce.candidats("26").isEmpty());
+        // Emplacement du .jar selon le chargeur
+        verifier("emplacement file:", Precoce.depuisEmplacement("file:/s/mods/A%20B.jar").equals(Path.of("/s/mods/A B.jar")));
+        verifier("emplacement jar: (26.3)", Precoce.depuisEmplacement("jar:file:///s/mods/VantageSync-Essai.jar!/").equals(Path.of("/s/mods/VantageSync-Essai.jar")));
+        verifier("emplacement union: (1.20.1)", Precoce.depuisEmplacement("union:/s/mods/VantageSync-Essai.jar%2394!/").equals(Path.of("/s/mods/VantageSync-Essai.jar")));
+        verifier("emplacement union: avec espace", Precoce.depuisEmplacement("union:/s/mes mods/x.jar%2394!/").equals(Path.of("/s/mes mods/x.jar")));
+
         System.out.println(echecs == 0 ? "BANC OK" : "BANC : " + echecs + " échec(s)");
         System.exit(echecs == 0 ? 0 : 1);
     }

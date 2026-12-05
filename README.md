@@ -8,8 +8,8 @@ Players add one file once. Every launch after that installs, updates and removes
 [![Build](https://github.com/Beerus57/vantage-sync/actions/workflows/build.yml/badge.svg)](https://github.com/Beerus57/vantage-sync/actions/workflows/build.yml)
 [![Release](https://img.shields.io/github/v/release/Beerus57/vantage-sync)](https://github.com/Beerus57/vantage-sync/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![Minecraft 26.3](https://img.shields.io/badge/Minecraft-26.3-green)
-![Forge 66](https://img.shields.io/badge/Forge-66-orange)
+![Minecraft 1.20.1 | 26.3](https://img.shields.io/badge/Minecraft-1.20.1%20%7C%2026.3-green)
+![Forge 47 | 66](https://img.shields.io/badge/Forge-47%20%7C%2066-orange)
 
 </div>
 
@@ -48,11 +48,12 @@ Vantage Sync runs inside the game: no launcher, no extra program, nothing to upd
 
 | | |
 |---|---|
-| Minecraft | 26.3 |
-| Forge | 66.1+ |
-| Java | 25 |
+| Minecraft | Forge | Java |
+|---|---|---|
+| 1.20.1 | 47+ | 17 |
+| 26.3 | 66.1+ | 25 |
 
-The same jar runs on the client and the server. It is a startup service, not a mod: at launch it places the mod in `mods/VantageSync-noyau.jar`.
+One jar for every supported version, on the client and the server. It is a startup service, not a mod: at launch it places the mod built for the running Minecraft version in `mods/VantageSync-noyau.jar`, and moves aside a copy built for another version. On 1.20.1 there are no in-game dialogs, so the join check answers with a text message.
 
 ## Setup (server owners)
 
@@ -117,8 +118,11 @@ Report vulnerabilities privately: see [SECURITY.md](SECURITY.md).
 ## Build
 
 ```sh
-./gradlew build     # build/libs/vantagesync-<version>.jar, also runs the sync test bench
+(cd versions/forge-1.20.1 && ./gradlew build)   # Java 17: the 1.20.1 mod (ForgeGradle 6)
+./gradlew build                                # Java 25: build/libs/vantagesync-<version>.jar, also runs the sync test bench
 ```
+
+Shared code: `src/precoce` (startup service and sync, built for Java 17) and `src/commun` (texts). Each Minecraft version keeps only its own in-game code: `src/main` (26.3) and `versions/forge-1.20.1`.
 
 ## License
 

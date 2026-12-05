@@ -1,0 +1,45 @@
+// Mod « en jeu » pour Forge 1.20.1 (Java 17, ForgeGradle 6, d'après le MDK officiel 1.20.1-47.4.28).
+// Construit à part (ForgeGradle 6 ne tourne pas sous Gradle 9) ; le .jar publié l'embarque (voir ../../build.gradle).
+plugins {
+    id 'net.minecraftforge.gradle' version '[6.0,6.2)'
+}
+
+def racine = file('../..')
+version = (new File(racine, 'build.gradle').text =~ /(?m)^version = '([^']+)'/)[0][1]
+group = 'fr.vantagewl.sync'
+base { archivesName = 'noyau-1.20.1' }
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+minecraft {
+    mappings channel: 'official', version: '1.20.1'
+    // Banc : VS_SERVEUR = contenu de serveur.json, VS_REJOINDRE = adresse à rejoindre au lancement
+    runs {
+        configureEach {
+            workingDirectory project.file('run')
+            if (System.getenv('VS_SERVEUR')) property 'vantagesync.serveur', System.getenv('VS_SERVEUR')
+            mods { vantagesync { source sourceSets.main } }
+        }
+        client { if (System.getenv('VS_REJOINDRE')) args '--quickPlayMultiplayer', System.getenv('VS_REJOINDRE') }
+    }
+}
+
+sourceSets.main.java.srcDir new File(racine, 'src/commun/java')
+
+dependencies {
+    minecraft 'net.minecraftforge:forge:1.20.1-47.4.28'
+}
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+
+processResources {
+    from(new File(racine, 'src/main/resources/assets')) { into 'assets' }   // traductions communes
+}
+
+tasks.withType(AbstractArchiveTask).configureEach { preserveFileTimestamps = false; reproducibleFileOrder = true }
+
+jar {
+    archiveVersion = ''
+    manifest { attributes('Implementation-Title': 'Vantage Sync', 'Implementation-Version': project.version) }
+    finalizedBy 'reobfJar'
+}

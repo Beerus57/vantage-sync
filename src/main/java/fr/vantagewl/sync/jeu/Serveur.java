@@ -85,7 +85,7 @@ final class Serveur {
         private long debut;
         private boolean jeuNormal;
         private volatile Reseau.Bonjour reponse;
-        private Textes.Cas refus;
+        private Langues.Cas refus;
         private String langue;
         private volatile boolean quitter;
         private boolean coupe;
@@ -131,15 +131,15 @@ final class Serveur {
             if (b != null) {
                 String g = generation();
                 if (!b.relance() && (g == null || g.equals(b.generation()))) { EN_COURS.remove(connexion); return true; }
-                refuser(Textes.Cas.RELANCER);
+                refuser(Langues.Cas.RELANCER);
                 return false;
             }
-            if (ecoule > (jeuNormal ? ATTENTE_JEU_NORMAL_MS : ATTENTE_REPONSE_MS)) refuser(Textes.Cas.INSTALLER);
+            if (ecoule > (jeuNormal ? ATTENTE_JEU_NORMAL_MS : ATTENTE_REPONSE_MS)) refuser(Langues.Cas.INSTALLER);
             return false;
         }
 
         /** Affiche la fenêtre d'explication ; la connexion reste en configuration jusqu'au clic « Quitter ». */
-        private void refuser(Textes.Cas cas) {
+        private void refuser(Langues.Cas cas) {
             if (!(connexion.getPacketListener() instanceof ServerConfigurationPacketListenerImpl l)) { EN_COURS.remove(connexion); return; }
             langue = langue(l);
             VantageSync.LOG.info("Vantage Sync : connexion refusée ({}, {}, langue {})", cas, jeuNormal ? "jeu sans mods" : "mods présents", langue);
@@ -154,7 +154,7 @@ final class Serveur {
             }
         }
 
-        private void fenetre(ServerConfigurationPacketListenerImpl l, Textes.Cas cas) {
+        private void fenetre(ServerConfigurationPacketListenerImpl l, Langues.Cas cas) {
             var pipeline = connexion.channel() == null ? null : connexion.channel().pipeline();
             if (pipeline != null && pipeline.get("packet_handler") != null) pipeline.addBefore("packet_handler", "vantagesync_quitter", new ChannelInboundHandlerAdapter() {
                 @Override
