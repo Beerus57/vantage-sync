@@ -2,6 +2,17 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [SemVer](https://semver.org/).
 
+## [1.4.2] - 2026-12-06
+
+### Fixed
+- Forge 1.20.1 server: a player with Vantage Sync installed could be told to install it. The game only answers the server's check once the world has loaded (24 s measured with 76 mods), after the 10 s the server waited. The server now waits up to 2 minutes.
+- Forge 1.20.1 server: a Forge 1.20.1 game without Vantage Sync stopped on Forge's own screens ("Missing required datapack registries", "Unexpected custom data from client", "Failed to synchronize registry data", or the list of missing mods), with no link to the guide. The server now checks the game's mod list itself during the handshake and answers first: the install checklist (✔ Minecraft, ✔ Forge, ✘ Vantage Sync) and the guide link, or, when Vantage Sync is there but mods are not loaded yet, which mods are missing and that restarting the game installs them.
+- Forge 1.20.1 server: the "server is starting" refusal is explained (French and English) instead of Forge's English text.
+
+### Added
+- Separate messages when Vantage Sync is installed but did not answer the server, and when some mods could not be installed at the last launch (in the 9 languages).
+- Checklist shows the player's Minecraft version by name (1.8 to 26.3, snapshots), in every refusal at the handshake.
+
 ## [1.4.1] - 2026-12-06
 
 ### Fixed

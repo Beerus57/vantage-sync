@@ -5,5 +5,6 @@
   "vantagesync.quitter": "Wyjdź z gry",
   "vantagesync.plustard": "Później",
   "vantagesync.progression": "Mody serwera: %s / %s",
-  "vantagesync.ajoute": "Serwer dodany do listy „Tryb wieloosobowy”: %s"
+  "vantagesync.ajoute": "Serwer dodany do listy „Tryb wieloosobowy”: %s",
+  "vantagesync.refus.mods": "Brakuje modów serwera. Uruchom ponownie Minecrafta: Vantage Sync je zainstaluje."
 }

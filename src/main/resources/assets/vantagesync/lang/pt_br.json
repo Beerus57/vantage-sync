@@ -5,5 +5,6 @@
   "vantagesync.quitter": "Sair do jogo",
   "vantagesync.plustard": "Mais tarde",
   "vantagesync.progression": "Mods do servidor: %s / %s",
-  "vantagesync.ajoute": "Servidor adicionado à lista Multijogador: %s"
+  "vantagesync.ajoute": "Servidor adicionado à lista Multijogador: %s",
+  "vantagesync.refus.mods": "Faltam mods do servidor. Reinicie o Minecraft: o Vantage Sync vai instalá-los."
 }

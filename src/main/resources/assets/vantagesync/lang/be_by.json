@@ -5,5 +5,6 @@
   "vantagesync.quitter": "Выйсці з гульні",
   "vantagesync.plustard": "Пазней",
   "vantagesync.progression": "Моды сервера: %s / %s",
-  "vantagesync.ajoute": "Сервер дададзены ў спіс «Сеткавая гульня»: %s"
+  "vantagesync.ajoute": "Сервер дададзены ў спіс «Сеткавая гульня»: %s",
+  "vantagesync.refus.mods": "Не хапае модаў сервера. Перазапусціце Minecraft: Vantage Sync усталюе іх."
 }

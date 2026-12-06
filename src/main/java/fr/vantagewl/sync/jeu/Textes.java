@@ -39,7 +39,7 @@ final class Textes {
             List.of());
         ActionButton quitter = new ActionButton(new CommonButtonData(Component.literal(t.quitter()), 150),
             Optional.of(new StaticAction(new ClickEvent.Custom(QUITTER, Optional.empty()))));
-        if (cas != Langues.Cas.INSTALLER || r.page() == null) return new NoticeDialog(commun, quitter);
+        if (!Langues.avecGuide(cas) || r.page() == null) return new NoticeDialog(commun, quitter);
         String lien = r.page() + "#" + court;
         Optional<Component> infobulle = Optional.of(Component.literal(lien));
         return new MultiActionDialog(commun, List.of(
@@ -60,7 +60,7 @@ final class Textes {
         MutableComponent m = Component.literal(t.titre().replace("{nom}", r.nom())).withStyle(ChatFormatting.BOLD, ChatFormatting.WHITE)
             .append(Component.literal("\n\n" + corps).withStyle(s -> s.withBold(false).withColor(ChatFormatting.GRAY)));
         // Lien vers la page dans la même langue (sections #fr, #ru…)
-        if (cas == Langues.Cas.INSTALLER && r.page() != null)
+        if (Langues.avecGuide(cas) && r.page() != null)
             m.append(Component.literal("\n\n" + t.page() + "\n").withStyle(s -> s.withBold(false).withColor(ChatFormatting.GRAY)))
              .append(Component.literal(r.page() + "#" + court).withStyle(s -> s.withBold(false).withColor(ChatFormatting.AQUA)));
         return m;

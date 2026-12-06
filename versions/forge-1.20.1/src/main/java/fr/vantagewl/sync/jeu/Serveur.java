@@ -24,7 +24,9 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 final class Serveur {
     private static final long ATTENTE_JEU_NORMAL_MS = 1500;   // le temps de recevoir la langue du joueur
-    private static final long ATTENTE_REPONSE_MS = 10000;
+    // Vantage Sync présent : le jeu ne traite le contrôle qu’après le chargement du terrain (24 s mesurées au banc avec
+    // 76 mods) ; un joueur en règle ne doit jamais être renvoyé faute d’avoir répondu à temps.
+    private static final long ATTENTE_REPONSE_MS = 120_000;
     private static volatile JsonObject manifeste;
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
 
@@ -83,6 +85,7 @@ final class Serveur {
     static void reponse(ServerPlayer p, Reseau.Bonjour b) {
         Tache t = EN_COURS.get(p.getUUID());
         if (t != null) t.reponse = b;
+        VantageSync.LOG.info("Vantage Sync : réponse de {} après {} ms (génération {}, relance {})", p.getGameProfile().getName(), t == null ? -1 : System.currentTimeMillis() - t.debut, b.generation(), b.relance());
     }
 
     private static void tick(TickEvent.ServerTickEvent e) {
@@ -107,9 +110,10 @@ final class Serveur {
         if (b != null) {
             String g = generation();
             if (!b.relance() && (g == null || g.equals(b.generation()))) { EN_COURS.remove(t.joueur.getUUID()); return null; }
-            return Langues.Cas.RELANCER;
+            return "incomplete".equals(b.generation()) ? Langues.Cas.INCOMPLET : Langues.Cas.RELANCER;
         }
-        if (System.currentTimeMillis() - t.debut > (t.jeuNormal ? ATTENTE_JEU_NORMAL_MS : ATTENTE_REPONSE_MS)) return Langues.Cas.INSTALLER;
+        if (System.currentTimeMillis() - t.debut > (t.jeuNormal ? ATTENTE_JEU_NORMAL_MS : ATTENTE_REPONSE_MS))
+            return t.jeuNormal ? Langues.Cas.INSTALLER : Langues.Cas.SILENCE;   // canal présent mais muet : ne pas lui dire d’installer ce qu’il a
         return null;
     }
 

@@ -36,7 +36,7 @@ import java.util.function.Consumer;
 final class Serveur {
     static final ConfigurationTask.Type TYPE = new ConfigurationTask.Type("vantagesync:verification");
     private static final long ATTENTE_JEU_NORMAL_MS = 1500;   // le temps de recevoir la langue du joueur
-    private static final long ATTENTE_REPONSE_MS = 10000;
+    private static final long ATTENTE_REPONSE_MS = 30_000;
     private static final long ATTENTE_FENETRE_MS = 5 * 60_000;   // fenêtre restée ouverte : on coupe avec la version texte
     private static final Map<Connection, Tache> EN_COURS = new ConcurrentHashMap<>();
     private static volatile JsonObject manifeste;
@@ -131,10 +131,10 @@ final class Serveur {
             if (b != null) {
                 String g = generation();
                 if (!b.relance() && (g == null || g.equals(b.generation()))) { EN_COURS.remove(connexion); return true; }
-                refuser(Langues.Cas.RELANCER);
+                refuser("incomplete".equals(b.generation()) ? Langues.Cas.INCOMPLET : Langues.Cas.RELANCER);
                 return false;
             }
-            if (ecoule > (jeuNormal ? ATTENTE_JEU_NORMAL_MS : ATTENTE_REPONSE_MS)) refuser(Langues.Cas.INSTALLER);
+            if (ecoule > (jeuNormal ? ATTENTE_JEU_NORMAL_MS : ATTENTE_REPONSE_MS)) refuser(jeuNormal ? Langues.Cas.INSTALLER : Langues.Cas.SILENCE);
             return false;
         }
 

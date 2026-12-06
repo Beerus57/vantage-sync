@@ -82,6 +82,7 @@ final class Client {
         if (resultat != null && resultat.generation() != null) g = resultat.erreurs().isEmpty() ? resultat.generation() : "incomplete";
         else g = generationAppliquee();
         Reseau.CANAL.sendToServer(new Reseau.Bonjour(g, false));
+        VantageSync.LOG.info("Vantage Sync : contrôle du serveur reçu, réponse envoyée (génération {})", g);
     }
 
     private static String generationAppliquee() {
