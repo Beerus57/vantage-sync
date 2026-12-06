@@ -156,15 +156,15 @@ public final class BancSynchro {
 
         srv.stop(0);
         // Choix du mod par version de Minecraft
-        verifier("noyau 1.20.1", Precoce.candidats("1.20.1").equals(List.of("vantagesync/noyau-1.20.1.jar", "vantagesync/noyau-1.20.jar")));
-        verifier("noyau 26.3", Precoce.candidats("26.3").equals(List.of("vantagesync/noyau-26.3.jar")));
-        verifier("noyau 26.3.1 → 26.3", Precoce.candidats("26.3.1").equals(List.of("vantagesync/noyau-26.3.1.jar", "vantagesync/noyau-26.3.jar")));
-        verifier("version inconnue", Precoce.candidats(null).isEmpty() && Precoce.candidats("26").isEmpty());
+        verifier("noyau 1.20.1", Demarrage.candidats("1.20.1").equals(List.of("vantagesync/noyau-1.20.1.jar", "vantagesync/noyau-1.20.jar")));
+        verifier("noyau 26.3", Demarrage.candidats("26.3").equals(List.of("vantagesync/noyau-26.3.jar")));
+        verifier("noyau 26.3.1 → 26.3", Demarrage.candidats("26.3.1").equals(List.of("vantagesync/noyau-26.3.1.jar", "vantagesync/noyau-26.3.jar")));
+        verifier("version inconnue", Demarrage.candidats(null).isEmpty() && Demarrage.candidats("26").isEmpty());
         // Emplacement du .jar selon le chargeur
-        verifier("emplacement file:", Precoce.depuisEmplacement("file:/s/mods/A%20B.jar").equals(Path.of("/s/mods/A B.jar")));
-        verifier("emplacement jar: (26.3)", Precoce.depuisEmplacement("jar:file:///s/mods/VantageSync-Essai.jar!/").equals(Path.of("/s/mods/VantageSync-Essai.jar")));
-        verifier("emplacement union: (1.20.1)", Precoce.depuisEmplacement("union:/s/mods/VantageSync-Essai.jar%2394!/").equals(Path.of("/s/mods/VantageSync-Essai.jar")));
-        verifier("emplacement union: avec espace", Precoce.depuisEmplacement("union:/s/mes mods/x.jar%2394!/").equals(Path.of("/s/mes mods/x.jar")));
+        verifier("emplacement file:", Demarrage.depuisEmplacement("file:/s/mods/A%20B.jar").equals(Path.of("/s/mods/A B.jar")));
+        verifier("emplacement jar: (26.3)", Demarrage.depuisEmplacement("jar:file:///s/mods/VantageSync-Essai.jar!/").equals(Path.of("/s/mods/VantageSync-Essai.jar")));
+        verifier("emplacement union: (1.20.1)", Demarrage.depuisEmplacement("union:/s/mods/VantageSync-Essai.jar%2394!/").equals(Path.of("/s/mods/VantageSync-Essai.jar")));
+        verifier("emplacement union: avec espace", Demarrage.depuisEmplacement("union:/s/mes mods/x.jar%2394!/").equals(Path.of("/s/mes mods/x.jar")));
 
         // Packs de textures et de shaders activés
         Path j2 = Files.createTempDirectory("vs-packs");
@@ -176,7 +176,7 @@ public final class BancSynchro {
         Files.writeString(j2.resolve("shaderpacks/Complementary R!.zip"), "z");
         Files.writeString(j2.resolve("mods/oculus-mc1.20.1-1.8.0.jar"), "z");
         Files.writeString(j2.resolve("options.txt"), "version:3465\nresourcePacks:[\"vanilla\",\"mod_resources\"]\nincompatibleResourcePacks:[\"file/Faithful 32x.zip\"]\nlang:fr_fr\n");
-        com.google.gson.JsonObject man = com.google.gson.JsonParser.parseString("{\"activer\":[{\"chemin\":\"resourcepacks/Faithful 32x.zip\",\"mode\":\"impose\"},{\"chemin\":\"resourcepacks/Choix.zip\",\"mode\":\"choix\"},{\"chemin\":\"shaderpacks/Complementary R!.zip\",\"mode\":\"impose\"},{\"chemin\":\"../options.txt\",\"mode\":\"impose\"},{\"chemin\":\"resourcepacks/Absent.zip\",\"mode\":\"impose\"}]}").getAsJsonObject();
+        java.util.Map<String, Object> man = Json.lireObjet("{\"activer\":[{\"chemin\":\"resourcepacks/Faithful 32x.zip\",\"mode\":\"impose\"},{\"chemin\":\"resourcepacks/Choix.zip\",\"mode\":\"choix\"},{\"chemin\":\"shaderpacks/Complementary R!.zip\",\"mode\":\"impose\"},{\"chemin\":\"../options.txt\",\"mode\":\"impose\"},{\"chemin\":\"resourcepacks/Absent.zip\",\"mode\":\"impose\"}]}");
         verifier("activer : chemins douteux écartés", Activation.lire(man).size() == 4);
         Activation.appliquer(j2, Activation.lire(man), (t) -> System.out.println("    " + t));
         String opt = Files.readString(j2.resolve("options.txt"));
@@ -197,6 +197,42 @@ public final class BancSynchro {
         Files.writeString(j2.resolve("options.txt"), "resourcePacks:[\"file/Faithful 32x.zip\",\"vanilla\"]\nincompatibleResourcePacks:[\"file/Faithful 32x.zip\"]\n");
         Activation.appliquer(j2, Activation.lire(man), (t) -> { });
         verifier("ordre du joueur gardé", Files.readString(j2.resolve("options.txt")).startsWith("resourcePacks:[\"file/Faithful 32x.zip\",\"vanilla\"]"));
+
+        // 13. JSON maison (pas de Gson : il change d'API selon la version de Minecraft)
+        Object js = Json.lire("{\"a\":[1,2.5,\"x\\\"y\\u00e9\",true,null,{}],\"b\":\"\\n\"}");
+        verifier("13. JSON lu", Json.objet(js).get("a") instanceof List && "x\"yé".equals(Json.tableau(Json.objet(js).get("a")).get(2)));
+        verifier("13. JSON aller-retour", Json.ecrire(Json.lire(Json.ecrire(js))).equals(Json.ecrire(js)));
+        boolean refuse = false;
+        try { Json.lire("{\"a\":}"); } catch (IllegalArgumentException e) { refuse = true; }
+        verifier("13. JSON invalide refusé", refuse);
+
+        // 14. servers.dat : ajout en tête, entrées existantes gardées à l'octet près, pas de doublon
+        Path jeuS = Files.createTempDirectory("vs-serveurs");
+        verifier("14. liste créée", ListeServeurs.ajouter(jeuS, "Vantage", "mc.vantagewl.com"));
+        verifier("14. pas de doublon", !ListeServeurs.ajouter(jeuS, "Vantage", "MC.vantagewl.com"));
+        var racine = ListeServeurs.lire(Files.readAllBytes(jeuS.resolve("servers.dat")));
+        var autre = new java.util.LinkedHashMap<String, ListeServeurs.Tag>();
+        autre.put("name", new ListeServeurs.Tag((byte) 8, "Ami"));
+        autre.put("ip", new ListeServeurs.Tag((byte) 8, "ami.example:25570"));
+        autre.put("icon", new ListeServeurs.Tag((byte) 8, "iVBORw0KGgo="));
+        autre.put("hidden", new ListeServeurs.Tag((byte) 1, (byte) 0));
+        ((ListeServeurs.Liste) racine.get("servers").valeur).elements.clear();
+        ((ListeServeurs.Liste) racine.get("servers").valeur).elements.add(new ListeServeurs.Tag((byte) 10, autre));
+        byte[] avant = ListeServeurs.ecrire(racine);
+        Files.write(jeuS.resolve("servers.dat"), avant);
+        verifier("14. ajouté à une liste existante", ListeServeurs.ajouter(jeuS, "Vantage", "mc.vantagewl.com"));
+        var apres = ListeServeurs.lire(Files.readAllBytes(jeuS.resolve("servers.dat")));
+        var l = ((ListeServeurs.Liste) apres.get("servers").valeur).elements;
+        @SuppressWarnings("unchecked") var premier = (java.util.Map<String, ListeServeurs.Tag>) l.get(0).valeur;
+        @SuppressWarnings("unchecked") var second = (java.util.Map<String, ListeServeurs.Tag>) l.get(1).valeur;
+        verifier("14. en tête, l'ancien intact", l.size() == 2 && "mc.vantagewl.com".equals(premier.get("ip").valeur) && "iVBORw0KGgo=".equals(second.get("icon").valeur));
+        verifier("14. sauvegarde servers.dat_old", Arrays.equals(Files.readAllBytes(jeuS.resolve("servers.dat_old")), avant));
+        Files.write(jeuS.resolve("servers.dat"), new byte[] { 1, 2, 3 });
+        verifier("14. fichier illisible : rien touché", !ListeServeurs.ajouter(jeuS, "Vantage", "x") && Files.size(jeuS.resolve("servers.dat")) == 3);
+
+        // 15. ligne de commande Windows (règles de CommandLineToArgvW)
+        verifier("15. découpage Windows", Relances.decouperWindows("\"C:\\Program Files\\Java\\bin\\javaw.exe\" -Xmx4G \"-Dx=a b\" --gameDir \"C:\\Users\\Jean Dupont\\.minecraft\" \"a\\\\\" \"b\\\"c\"")
+            .equals(List.of("C:\\Program Files\\Java\\bin\\javaw.exe", "-Xmx4G", "-Dx=a b", "--gameDir", "C:\\Users\\Jean Dupont\\.minecraft", "a\\", "b\"c")));
 
         System.out.println(echecs == 0 ? "BANC OK" : "BANC : " + echecs + " échec(s)");
         System.exit(echecs == 0 ? 0 : 1);

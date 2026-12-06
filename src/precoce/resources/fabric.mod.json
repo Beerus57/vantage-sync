@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "vantagesync",
+  "version": "${version}",
+  "name": "Vantage Sync",
+  "description": "Keeps the player's mods in sync with the server pack, before the game loads them.",
+  "license": "MIT",
+  "contact": { "sources": "https://github.com/Beerus57/vantage-sync" },
+  "environment": "*",
+  "entrypoints": { "preLaunch": [ "fr.vantagewl.sync.fabric.Avant" ] },
+  "depends": { "fabricloader": ">=0.7.0" }
+}

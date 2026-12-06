@@ -3,7 +3,7 @@ plugins {
     id 'net.minecraftforge.gradle' version '[7.0.17,8)'
 }
 
-version = '1.3.0'
+version = '1.4.0'
 group = 'fr.vantagewl.sync'
 base { archivesName = 'vantagesync' }
 
@@ -40,12 +40,20 @@ jar {
 // Textes communs à toutes les versions de Minecraft
 sourceSets.main.java.srcDir 'src/commun/java'
 
-// Service de démarrage (src/precoce) : synchro avant la lecture des mods par Forge.
-// Java 17 : il tourne aussi sous Forge 1.20.1 (même ModLauncher 10, même API).
+// Service de démarrage (src/precoce) : synchro avant la lecture des mods, pour tous les chargeurs et toutes les versions.
+// Java 8 et aucune dépendance : il tourne de Forge 1.8 à 26.x, NeoForge, Fabric et Quilt. Les interfaces des chargeurs
+// (src/stubs) servent à compiler seulement, jamais embarquées : la vraie classe est celle du chargeur lancé.
 sourceSets {
-    precoce { compileClasspath += main.compileClasspath }
+    stubs { }
+    precoce { compileClasspath = stubs.output }
 }
-tasks.named('compilePrecoceJava', JavaCompile) { options.release = 17 }
+tasks.named('compileStubsJava', JavaCompile) { options.release = 8; options.compilerArgs << '-Xlint:-options' }
+tasks.named('compilePrecoceJava', JavaCompile) { options.release = 8; options.compilerArgs << '-Xlint:-options' }
+def versionMod = project.version.toString()
+tasks.named('processPrecoceResources', ProcessResources) {
+    inputs.property 'version', versionMod
+    filesMatching('fabric.mod.json') { expand version: versionMod }
+}
 
 // Un mod « en jeu » par version de Minecraft, le service pose celui de la version lancée.
 // versions/forge-1.20.1 se construit à part, avant (construire.sh, workflows GitHub).
@@ -56,7 +64,8 @@ tasks.register('vantagesyncJar', Jar) {
     from(tasks.jar) { into 'vantagesync'; rename { 'noyau-26.3.jar' } }
     from(noyau1201) { into 'vantagesync' }
     doFirst { if (!noyau1201.isFile()) throw new GradleException("${noyau1201} absent : construire versions/forge-1.20.1 d'abord") }
-    manifest { attributes('Implementation-Title': 'Vantage Sync', 'Implementation-Version': project.version) }
+    // Forge 1.8–1.12.2 : coremod (lancé avant la lecture des mods) ; ignoré partout ailleurs
+    manifest { attributes('Implementation-Title': 'Vantage Sync', 'Implementation-Version': project.version, 'FMLCorePlugin': 'fr.vantagewl.sync.ancien.Coremod') }
 }
 tasks.named('assemble') { dependsOn 'vantagesyncJar' }
 
@@ -65,8 +74,8 @@ sourceSets.test.java.srcDirs = []
 sourceSets {
     banc {
         java.srcDir 'src/test/java'
-        compileClasspath += precoce.output + main.compileClasspath
-        runtimeClasspath += precoce.output + main.runtimeClasspath
+        compileClasspath += precoce.output
+        runtimeClasspath += precoce.output
     }
 }
 tasks.register('banc', JavaExec) {
