@@ -2,6 +2,11 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [SemVer](https://semver.org/).
 
+## [1.4.1] - 2026-12-06
+
+### Fixed
+- Forge 1.20.1 server: a game without Forge, or on another Minecraft version, was turned away during the handshake with Forge's English message ("This server has mods that require Forge…") or Minecraft's "Incompatible client", before Vantage Sync could explain anything. It now gets the server name, the exact setup to use (Minecraft, Forge and Vantage Sync versions) in the game's own language, and the link to the guide.
+
 ## [1.4.0] - 2026-12-06
 
 ### Added

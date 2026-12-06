@@ -41,6 +41,7 @@ final class Serveur {
         MinecraftForge.EVENT_BUS.addListener(Serveur::entree);
         MinecraftForge.EVENT_BUS.addListener(Serveur::sortie);
         MinecraftForge.EVENT_BUS.addListener(Serveur::tick);
+        Accueil.init();
         Thread t = new Thread(() -> {
             for (;;) {
                 relire();
