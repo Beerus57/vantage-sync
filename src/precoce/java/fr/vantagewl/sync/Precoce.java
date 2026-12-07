@@ -23,7 +23,9 @@ import java.util.regex.Pattern;
 public final class Precoce implements ITransformationService {
     @Override public String name() { return "vantagesync"; }
     @Override public void onLoad(IEnvironment env, Set<String> autres) { }
-    @Override public List<ITransformer> transformers() { return new ArrayList<ITransformer>(); }
+    /** Marque « VSYNC » dans la poignée de main (voir Marque). */
+    @SuppressWarnings("unchecked")
+    @Override public List<ITransformer> transformers() { return Marque.transformateurs(Precoce.class.getClassLoader()); }
     /** ModLauncher 8 et avant (Minecraft ≤ 1.17) : méthode obligatoire ; plus récent : ignorée (autre signature, défaut). */
     @Override public void beginScanning(IEnvironment env) { }
 

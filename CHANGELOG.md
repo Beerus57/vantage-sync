@@ -2,6 +2,11 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [SemVer](https://semver.org/).
 
+## [1.4.4] - 2026-12-07
+
+### Added
+- Forge 1.13–1.20.x games add a `VSYNC` field after Forge's `FML` marker in the first packet of a connection. A router in front of the server can then tell, before anything else, a Forge game with Vantage Sync from one without it, and welcome the latter elsewhere (clickable guide links) instead of the server's text-only refusal. Forge reads only the field before it, so connecting to any other server is unchanged.
+
 ## [1.4.3] - 2026-12-07
 
 ### Changed
