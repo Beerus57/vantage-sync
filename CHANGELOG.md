@@ -2,6 +2,11 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [SemVer](https://semver.org/).
 
+## [1.4.3] - 2026-12-07
+
+### Changed
+- Refusal screens that cannot hold a clickable link (Minecraft before 1.21.6, and the text fallback on 26.3) show the guide address without `https://` or language anchor, so it is short enough to type. With a server published by the panel this is the short address `vantagewl.com/mc/<server>` instead of the 60-character link with its secret token. The 26.3 window keeps its Open and Copy buttons.
+
 ## [1.4.2] - 2026-12-06
 
 ### Fixed

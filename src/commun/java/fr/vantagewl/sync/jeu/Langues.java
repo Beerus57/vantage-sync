@@ -88,6 +88,16 @@ final class Langues {
     }
 
     /** Cas où le lien du guide aide : installer Vantage Sync, ou le réinstaller s’il ne répond pas. */
+    /**
+     * Lien tel qu'affiché dans un écran de Minecraft, où il ne se clique ni ne se copie : à taper, donc le plus court
+     * possible (« vantagewl.com/mc/vantage-mc ») ; sans « https:// » ni barre finale, le navigateur les remet.
+     */
+    static String aTaper(String url) {
+        if (url == null) return null;
+        String s = url.replaceFirst("^https?://", "").replaceFirst("^www\\.", "");
+        return s.endsWith("/") ? s.substring(0, s.length() - 1) : s;
+    }
+
     static boolean avecGuide(Cas cas) { return cas == Cas.INSTALLER || cas == Cas.SILENCE; }
 
     static T textes(String langue) { return TEXTES.get(court(langue)); }

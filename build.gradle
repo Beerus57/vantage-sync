@@ -3,7 +3,7 @@ plugins {
     id 'net.minecraftforge.gradle' version '[7.0.17,8)'
 }
 
-version = '1.4.2'
+version = '1.4.3'
 group = 'fr.vantagewl.sync'
 base { archivesName = 'vantagesync' }
 

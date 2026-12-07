@@ -396,7 +396,7 @@ final class Accueil {
     }
 
     private static Component lien(MutableComponent m, VantageSync.Reglages r) {
-        if (r.page() != null) m.append(Component.literal("\n\n" + r.page()).withStyle(s -> s.withBold(false).withColor(ChatFormatting.AQUA)));
+        if (r.page() != null) m.append(Component.literal("\n\n" + Langues.aTaper(r.page())).withStyle(s -> s.withBold(false).withColor(ChatFormatting.AQUA)));
         return m;
     }
 

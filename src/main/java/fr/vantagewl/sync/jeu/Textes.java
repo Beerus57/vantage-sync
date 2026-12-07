@@ -62,7 +62,7 @@ final class Textes {
         // Lien vers la page dans la même langue (sections #fr, #ru…)
         if (Langues.avecGuide(cas) && r.page() != null)
             m.append(Component.literal("\n\n" + t.page() + "\n").withStyle(s -> s.withBold(false).withColor(ChatFormatting.GRAY)))
-             .append(Component.literal(r.page() + "#" + court).withStyle(s -> s.withBold(false).withColor(ChatFormatting.AQUA)));
+             .append(Component.literal(Langues.aTaper(r.page())).withStyle(s -> s.withBold(false).withColor(ChatFormatting.AQUA)));
         return m;
     }
 
